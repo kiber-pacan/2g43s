@@ -32,9 +32,26 @@ void SwapchainManager::initializeOffscreenImages(const uint32_t width, const uin
     offscreenImageViews.resize(MAX_FRAMES_IN_FLIGHT);
     offscreenImagesMemory.resize(MAX_FRAMES_IN_FLIGHT);
 
+	const SwapchainSupportDetails swapchainSupport = Swapchain::querySwapchainSupport(physicalDevice, surface);
+    const VkSurfaceFormatKHR surfaceFormat = Swapchain::chooseSwapSurfaceFormat(swapchainSupport.formats);
+	
     for (int i = 0; i < MAX_FRAMES_IN_FLIGHT; ++i) {
-        Images::createImage(device, physicalDevice, width, height, VK_FORMAT_R16G16B16A16_SFLOAT , VK_IMAGE_TILING_OPTIMAL, VK_IMAGE_USAGE_SAMPLED_BIT | VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT | VK_IMAGE_USAGE_TRANSFER_SRC_BIT, VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT, offscreenImages[i], offscreenImagesMemory[i]);
-        offscreenImageViews[i] = Images::createImageView(device, offscreenImages[i], VK_FORMAT_R16G16B16A16_SFLOAT, VK_IMAGE_ASPECT_COLOR_BIT);
+        Images::createImage(
+			device,
+			physicalDevice,
+			width, height,
+			surfaceFormat.format,
+			VK_IMAGE_TILING_OPTIMAL,
+			VK_IMAGE_USAGE_SAMPLED_BIT | VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT | VK_IMAGE_USAGE_TRANSFER_SRC_BIT,
+			VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT,
+			offscreenImages[i], offscreenImagesMemory[i]
+		);
+
+		offscreenImageViews[i] = Images::createImageView(
+			device, offscreenImages[i],
+			surfaceFormat.format,
+			VK_IMAGE_ASPECT_COLOR_BIT
+		);
     }
 }
 

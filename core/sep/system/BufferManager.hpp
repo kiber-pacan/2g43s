@@ -5,8 +5,6 @@
 #ifndef INC_2G43S_BUFFERBUS_H
 #define INC_2G43S_BUFFERBUS_H
 
-
-
 #include <string>
 #include "Types.hpp"
 
@@ -28,7 +26,7 @@ struct BufferManager {
     device(device), physicalDevice(physicalDevice),
     modelEntityManager(modelEntityManager), swapchainManager(swapchainManager),
     camera(camera), MAX_FRAMES_IN_FLIGHT(MAX_FRAMES_IN_FLIGHT) {}
-
+	
     VkDevice device;
     VkPhysicalDevice physicalDevice;
     ModelEntityManager* modelEntityManager;

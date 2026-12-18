@@ -11,12 +11,16 @@ const std::vector<const char*> validationLayers = {
 };
 
 #ifdef NDEBUG
-bool constexpr enableValidationLayers = false;
+bool constexpr debugMode = false;
 #else
-bool constexpr enableValidationLayers = true;
+bool constexpr debugMode = true;
 #endif
 
 struct Debug {
+	static constexpr bool debugEnabled() {
+		return debugMode;
+	}
+	
     // Populate createinfo for debug messenger creation (separate method just for better readablity)
     static void populateDebugMessengerCreateInfo(VkDebugUtilsMessengerCreateInfoEXT& createInfo) {
         createInfo = {};

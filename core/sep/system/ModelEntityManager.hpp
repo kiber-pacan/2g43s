@@ -117,7 +117,7 @@ struct ModelEntityManager {
             modelRegions.emplace_back(index);
 
             indices.insert({file, index++});
-            groups.emplace_back(std::make_shared<ParsedModel>(std::string{PROJECT_ROOT} + location + file));
+            groups.emplace_back(std::make_shared<ParsedModel>(std::string{PROJECT_ROOT} + "core/models/" + file));
         }
         index = 0;
     }

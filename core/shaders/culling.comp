@@ -10,17 +10,17 @@
 
 layout (local_size_x = 128) in;
 
-struct MCBO {
+struct ModelCullingBufferObject {
     vec4 sphere;
     uint index;
     uint pad[3];
 };
 
-struct VIBO {
+struct VisibleInstancesBufferObject {
     uint index;
 };
 
-struct DCO {
+struct DrawCommandsObject {
     uint indexCount;
     uint instanceCount;
     uint firstIndex;
@@ -28,46 +28,36 @@ struct DCO {
     uint firstInstance;
 };
 
-struct UCBO {
+struct UniformCullingBufferObject {
     vec4 frustumPlanes[6];
     uint totalObjects;
 };
 
-layout(scalar, buffer_reference) readonly buffer MCB {
-    MCBO objects[];
+layout(scalar, buffer_reference) readonly buffer ModelCullingBuffer {
+    ModelCullingBufferObject objects[];
 };
 
-layout(scalar, buffer_reference, buffer_reference_align = 4) writeonly buffer VIB {
-    VIBO objects[];
+layout(scalar, buffer_reference, buffer_reference_align = 4) writeonly buffer VisibleInstancesBuffer {
+    VisibleInstancesBufferObject objects[];
 };
 
-layout(scalar, buffer_reference) buffer DCSB {
-    DCO objects[];
+layout(scalar, buffer_reference) buffer DrawCommandsSourceBuffer {
+    DrawCommandsObject objects[];
 };
 
-layout(scalar, buffer_reference) buffer DCB {
-    DCO objects[];
+layout(scalar, buffer_reference) buffer DrawCommandsBuffer {
+    DrawCommandsObject objects[];
 };
 
-layout(scalar, buffer_reference) readonly buffer UCB {
-    UCBO data;
+layout(scalar, buffer_reference) readonly buffer UniformCullingBuffer {
+    UniformCullingBufferObject data;
 };
 
 layout(scalar, buffer_reference) buffer Counter {
     uint count;
 };
 
-layout(push_constant) uniform Push {
-    MCB mcb;
-    VIB vib;
-    DCSB dcsb;
-    DCB dcb;
-    UCB ucbo;
-    Counter counter;
-} pc;
-
 bool isSphereInFrustum(vec4 sphere, vec4 f[6]) {
-    return true;
     vec3 center = sphere.xyz;
     float radius = sphere.w;
     for (int i = 0; i < 6; ++i) {
@@ -78,18 +68,34 @@ bool isSphereInFrustum(vec4 sphere, vec4 f[6]) {
     return true;
 }
 
+layout(push_constant) uniform Push {
+    ModelCullingBuffer modelCullingBuffer;
+    VisibleInstancesBuffer visibleInstancesBuffer;
+    DrawCommandsSourceBuffer drawCommandsSourceBuffer;
+    DrawCommandsBuffer drawCommandsBuffer;
+    UniformCullingBuffer uniformCullingBuffer;
+    Counter counter;
+} constants;
+
 void main() {
     uint index = gl_GlobalInvocationID.x;
-    if (index >= pc.ucbo.data.totalObjects) return;
+    // For example we have 1000 objects
+    // but gpu launched 1024 threads
+    if (index >= constants.uniformCullingBuffer.data.totalObjects) return;
 
-    bool visible = isSphereInFrustum(pc.mcb.objects[index].sphere, pc.ucbo.data.frustumPlanes);
+    // Check if objects shpere is in frustum
+    bool visible = isSphereInFrustum(constants.modelCullingBuffer.objects[index].sphere, constants.uniformCullingBuffer.data.frustumPlanes);
     uvec4 ballot = subgroupBallot(visible);
 
+    // If all the 32/64 objects in the subgroup is invisible
+    // we simply skip all the unnecessary further computations
     if (!subgroupAny(visible)) return;
 
-    uint modelIndex = pc.mcb.objects[index].index;
+    // Getting index of the model loaded in vertex and index buffers
+    uint modelIndex = constants.modelCullingBuffer.objects[index].index;
     uvec4 processedBallot = uvec4(0);
 
+    // Loop until processedBallot is same as ballot
     while (any(notEqual(ballot, processedBallot))) {
         uint firstUnprocessed = subgroupBallotFindLSB(ballot ^ processedBallot);
         uint candidateID = subgroupBroadcast(modelIndex, firstUnprocessed);
@@ -101,18 +107,32 @@ void main() {
 
         // Только один поток (лидер) делает атомарную операцию для всей подгруппы
         if (gl_SubgroupInvocationID == firstUnprocessed) {
-            baseIdx = atomicAdd(pc.dcsb.objects[candidateID].instanceCount, countForThisModel);
+            baseIdx = atomicAdd(constants.drawCommandsSourceBuffer.objects[candidateID].instanceCount, countForThisModel);
         }
 
         baseIdx = subgroupBroadcast(baseIdx, firstUnprocessed);
 
         if (visible && (modelIndex == candidateID)) {
             uint localOffset = subgroupBallotExclusiveBitCount(sameModelBallot);
-            uint firstInstance = pc.dcsb.objects[candidateID].firstInstance;
+            uint firstInstance = constants.drawCommandsSourceBuffer.objects[candidateID].firstInstance;
 
-            pc.vib.objects[baseIdx + localOffset + firstInstance].index = index;
+            constants.visibleInstancesBuffer.objects[baseIdx + localOffset + firstInstance].index = index;
         }
 
         processedBallot |= sameModelBallot;
     }
 }
+
+
+
+/*
+void main() {
+    uint index = gl_GlobalInvocationID.x;
+    if (index >= constants.uniformCullingBuffer.data.totalObjects) return;
+
+    bool visible = isSphereInFrustum(constants.modelCullingBuffer.objects[index].sphere, constants.uniformCullingBuffer.data.frustumPlanes);
+
+	constants.visibleInstancesBuffer.objects[0].index = 0;
+	constants.counter.count = atomicAdd(constants.counter.count, 1);
+}
+*/

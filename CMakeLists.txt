@@ -7,6 +7,10 @@ set(DCMAKE_CXX_STANDARD 26)
 set(CMAKE_CXX_STANDARD_REQUIRED on)
 set(CMAKE_CXX_EXTENSIONS off)
 
+# LLVM
+#set(CMAKE_CXX_COMPILER_ID LLVM)
+#set(CMAKE_C_COMPILER_ID LLVM)
+
 # Declaring project
 project(2g43s)
 cmake_policy(SET CMP0167 OLD)

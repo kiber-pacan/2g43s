@@ -13,6 +13,7 @@
 #include "ModelEntityManager.hpp"
 #include "glmMath.h"
 #include "SwapchainManager.hpp"
+#include "Debug.hpp"
 
 #pragma region Update
 // Generic
@@ -230,6 +231,8 @@ void BufferManager::updateVisibleIndicesBuffer() {
 }
 
 void BufferManager::updateDrawCommands() {
+	static bool debug = Debug::debugEnabled();
+	
     drawCommandsSourceObject.commands.clear();
 
     std::vector<uint32_t> firstIndex{0};
@@ -265,19 +268,24 @@ void BufferManager::updateDrawCommands() {
 
         drawCommandsSourceObject.commands.emplace_back(command);
     }
-
-    for (auto& command : drawCommandsSourceObject.commands) {
-        std::cout << "instanceCount: " << command.instanceCount << std::endl;
-        std::cout << "indexCount: " << command.indexCount << std::endl;
-        std::cout << "firstIndex: " << command.firstIndex << std::endl;
-        std::cout << "firstInstance: " << command.firstInstance << std::endl;
-        std::cout << "vertexOffset: " << command.vertexOffset << std::endl;
-    }
+	
+	if (debug) {
+		for (auto& command : drawCommandsSourceObject.commands) {
+			std::cout << "instanceCount: " << command.instanceCount << std::endl;
+			std::cout << "indexCount: " << command.indexCount << std::endl;
+			std::cout << "firstIndex: " << command.firstIndex << std::endl;
+			std::cout << "firstInstance: " << command.firstInstance << std::endl;
+			std::cout << "vertexOffset: " << command.vertexOffset << std::endl;
+		}
+	}
 }
+
+
 
 void BufferManager::updateTextureIndexBuffer() {
     static bool initialized = false;
-
+	static bool debug = Debug::debugEnabled();
+	
     if (!initialized) {
         size_t i = 0;
         const size_t count = modelEntityManager->getTotalModelCount();
@@ -296,15 +304,21 @@ void BufferManager::updateTextureIndexBuffer() {
                 textureIndexBufferObject.indices[i].indexCount = textures.size();
                 textureIndexBufferObject.indices[i].globalVertexOffset = currentGlobalVertexOffset;
 
-                //std::cout << "==================" << std::endl;
-                //std::cout << "First index: " << textures[0].index << std::endl;
-                //std::cout << "Tex count: " << textureIndexBuffer.indices[i].indexCount << std::endl;
-                //std::cout << "Padding index: " << textureIndexBuffer.indices[i].globalVertexOffset << std::endl;
-                //std::cout << "==================" << std::endl;
-                for (const auto & texture : textures) {
+				// DEBUG INFO
+				if (debug) {
+					std::cout << "==================" << std::endl;
+					std::cout << "First index: " << textures[0].index << std::endl;
+					std::cout << "Tex count: " << textureIndexBufferObject.indices[i].indexCount << std::endl;
+					std::cout << "Padding index: " << textureIndexBufferObject.indices[i].globalVertexOffset << std::endl;
+					std::cout << "==================" << std::endl;
+				}
+				
+				for (const auto & texture : textures) {
                     const uint32_t offset = texture.indexOffset;
                     TextureIndexOffsetBufferObject.indexOffsets.emplace_back(offset);
-                    //std::cout << "Tex offset: " << offset << std::endl;
+
+					// DEBUG INFO
+					if (debug) std::cout << "Tex offset: " << offset << std::endl;
                 }
             }
 
@@ -317,9 +331,12 @@ void BufferManager::updateTextureIndexBuffer() {
             i++;
         }
 
-        //std::cout << "Index offsets count: " << TextureIndexOffsetBuffer.indexOffsets.size() << std::endl;
-        //std::cout << "Index offsets2 count: " << textureIndexBuffer.indices.size() << std::endl;
-
+		// DEBUG INFO
+		if (debug) {
+			std::cout << "Index offsets count: " << TextureIndexOffsetBufferObject.indexOffsets.size() << std::endl;
+			std::cout << "Index offsets2 count: " << textureIndexBufferObject.indices.size() << std::endl;
+		}
+		
         memcpy(textureIndexBufferMapped, textureIndexBufferObject.indices.data(), sizeof(Index) * textureIndexBufferObject.indices.size());
         memcpy(textureIndexOffsetBufferMapped, TextureIndexOffsetBufferObject.indexOffsets.data(), TextureIndexOffsetBufferObject.indexOffsets.size() * sizeof(uint32_t));
 

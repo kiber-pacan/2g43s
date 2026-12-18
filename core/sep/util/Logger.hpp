@@ -7,7 +7,7 @@
 #include "Color.hpp"
 #include <sstream>
 
-// Just look at names of class and file...
+// Just look at the names of class and file...
 class Logger {
 public:
     const char* name{};

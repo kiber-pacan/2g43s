@@ -12,6 +12,7 @@
 #include <vector>
 #include "Images.hpp"
 #include "Queue.hpp"
+#include <iostream>
 
 // Main method for creating swapchain
 void Swapchain::createSwapchain(const VkDevice& device, VkPhysicalDevice& physicalDevice, VkSurfaceKHR& surface, SDL_Window* window, VkSwapchainKHR& swapchain, std::vector<VkImage>& swapchainImages, VkFormat& swapchainImageFormat, VkExtent2D& swapchainExtent) {
@@ -33,6 +34,14 @@ void Swapchain::createSwapchain(const VkDevice& device, VkPhysicalDevice& physic
     createInfo.sType = VK_STRUCTURE_TYPE_SWAPCHAIN_CREATE_INFO_KHR;
     createInfo.surface = surface;
 
+
+	
+	// Presumably best color spaces for hdr 
+	// VK_COLOR_SPACE_HDR10_HLG_EXT
+	// VK_COLOR_SPACE_HDR10_ST2084_EXT
+	// VK_COLOR_SPACE_DOLBYVISION_EXT 
+	// hdr VK_FORMAT_R16G16B16A16_SFLOAT
+	
     createInfo.minImageCount = imageCount;
     createInfo.imageFormat = surfaceFormat.format;
     createInfo.imageColorSpace = surfaceFormat.colorSpace;
@@ -108,7 +117,7 @@ void Swapchain::createImageViews(const VkDevice& device, std::vector<VkImageView
 // Choosing swap chain color format
 VkSurfaceFormatKHR Swapchain::chooseSwapSurfaceFormat(const std::vector<VkSurfaceFormatKHR>& availableFormats) {
     for (const auto& availableFormat : availableFormats) {
-        if (availableFormat.format == VK_FORMAT_R16G16B16A16_SFLOAT && availableFormat.colorSpace == VK_COLOR_SPACE_SRGB_NONLINEAR_KHR) {
+		if (availableFormat.format == VK_FORMAT_R16G16B16A16_SFLOAT && availableFormat.colorSpace == VK_COLOR_SPACE_SRGB_NONLINEAR_KHR) {
             return availableFormat;
         }
     }

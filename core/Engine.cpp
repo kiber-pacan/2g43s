@@ -70,7 +70,7 @@ void Engine::cleanup() const {
 
     vkDestroyDevice(device, nullptr);
 
-    if constexpr (enableValidationLayers) {
+    if constexpr (debugMode) {
         Debug::DestroyDebugUtilsMessengerEXT(instance, debugMessenger, nullptr);
     }
 
@@ -97,7 +97,7 @@ void Engine::initializeCore() {
 // Creating Vulkan instance
 void Engine::createVulkanInstance() {
     // Check if validation layers available when requested
-    if (enableValidationLayers && !Debug::checkValidationLayerSupport()) {
+    if (debugMode && !Debug::checkValidationLayerSupport()) {
         throw std::runtime_error("validation layers requested, but not available!");
     }
     // App info
@@ -121,14 +121,15 @@ void Engine::createVulkanInstance() {
 
     // Validation layers initialization
     VkDebugUtilsMessengerCreateInfoEXT debugCreateInfo{};
-    if constexpr (enableValidationLayers) {
+    if constexpr (debugMode) {
         VkValidationFeaturesEXT validationFeatures = {};
         VkValidationFeatureEnableEXT enables[] = {VK_VALIDATION_FEATURE_ENABLE_DEBUG_PRINTF_EXT};
         validationFeatures.pEnabledValidationFeatures = enables;
         validationFeatures.enabledValidationFeatureCount = 1;
         validationFeatures.pNext = &debugCreateInfo;
 
-        createInfo.enabledLayerCount = static_cast<uint32_t>(validationLayers.size());
+		//Device Layers have never worked since Vulkan 1.0 and only Instance Layers should be used instead: https://docs.vulkan.org/spec/latest/appendices/legacy.html#legacy-devicelayers.
+        //createInfo.enabledLayerCount = static_cast<uint32_t>(validationLayers.size());
         createInfo.ppEnabledLayerNames = validationLayers.data();
 
         Debug::populateDebugMessengerCreateInfo(debugCreateInfo);
@@ -174,7 +175,7 @@ void Engine::initializeVulkan() {
 #pragma region Helper
 // Setup debug messenger
 void Engine::setupDebugMessenger() {
-    if constexpr (!enableValidationLayers) return;
+    if constexpr (!debugMode) return;
 
     VkDebugUtilsMessengerCreateInfoEXT createInfo;
     Debug::populateDebugMessengerCreateInfo(createInfo);
@@ -192,7 +193,7 @@ std::vector<const char*> Engine::getRequiredExtensions() {
     std::vector extensions(SDL_extensions, SDL_extensions + extensionCount);
 
     // If validation layers enabled when add them to extensions vector
-    if constexpr (enableValidationLayers) {
+    if constexpr (debugMode) {
         extensions.push_back(VK_EXT_DEBUG_UTILS_EXTENSION_NAME);
     }
 
