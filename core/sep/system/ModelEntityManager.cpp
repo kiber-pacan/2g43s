@@ -288,8 +288,8 @@ void ModelEntityManager::physicsInstance(const std::string& file, const glm::vec
 
 void ModelEntityManager::scene() {
     const auto start1 = std::chrono::high_resolution_clock::now();
-    indexedFiles = {"land.glb", "box.glb"};
-    loadModels("/home/down/2g43s/core/models/");
+    indexedFiles = {"cube.glb"};
+    loadModels("/home/down/CLionProjects/2g43s/core/models/");
 
     const auto end1 = std::chrono::high_resolution_clock::now();
     const std::chrono::duration<double> duration1 = end1 - start1;
@@ -299,8 +299,8 @@ void ModelEntityManager::scene() {
     const auto start = std::chrono::high_resolution_clock::now();
 
     //physicsInstance("box.glb", glm::vec4(0, 0, 7, 1), 32);
-    randomVolume("box.glb", 64, 32, glm::vec3(16, 16, 16), glm::vec3(48, 48, 32));
-    staticInstance("land.glb", glm::vec4(0, 0, -4, 1));
+    randomVolume("cube.gltf", 64, 32, glm::vec3(16, 16, 16), glm::vec3(48, 48, 32));
+    //staticInstance("land.glb", glm::vec4(0, 0, -4, 1));
 
 
     //square("box_opt.glb", 10, 1);

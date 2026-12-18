@@ -19,7 +19,7 @@ void ParsedModel::loadModel(const std::filesystem::path& path) {
 
     // Basically all the necessary options and extensions
     static constexpr auto options =
-        fastgltf::Options::DontRequireValidAssetMember |
+        //fastgltf::Options::DontRequireValidAssetMember |
         fastgltf::Options::AllowDouble |
         fastgltf::Options::LoadExternalBuffers |
         fastgltf::Options::LoadExternalImages |
@@ -90,7 +90,7 @@ void ParsedModel::loadModel(const std::filesystem::path& path) {
             const auto& primitive = asset.meshes[i].primitives[i1];
 
             // POS
-            auto* position = primitive.findAttribute("POSITION");
+            auto position = primitive.findAttribute("POSITION");
             auto& positionAccessor = asset.accessors[position->accessorIndex];
 
             std::vector<Vertex> tempMesh(positionAccessor.count);
@@ -104,8 +104,8 @@ void ParsedModel::loadModel(const std::filesystem::path& path) {
             });
 
             // UV
-            auto* texcoord = primitive.findAttribute("TEXCOORD_0");
-            if (texcoord != nullptr) {
+            auto texcoord = primitive.findAttribute("TEXCOORD_0");
+            if (texcoord != primitive.attributes.end()) {
                 auto& texcoordAccessor = asset.accessors[texcoord->accessorIndex];
 
                 if (texcoordAccessor.type == fastgltf::AccessorType::Vec2) {
