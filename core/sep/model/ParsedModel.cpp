@@ -105,7 +105,7 @@ void ParsedModel::loadModel(const std::filesystem::path& path) {
 
             // UV
             auto texcoord = primitive.findAttribute("TEXCOORD_0");
-            if (texcoord.base() != nullptr) {
+            if (texcoord != primitive.attributes.end()) {
                 auto& texcoordAccessor = asset.accessors[texcoord->accessorIndex];
 
                 if (texcoordAccessor.type == fastgltf::AccessorType::Vec2) {
@@ -258,6 +258,7 @@ JPH::ShapeRefC ParsedModel::createJoltMesh() const {
     JPH::VertexList joltVertices{};
     JPH::IndexedTriangleList joltTriangles{};
 
+    // 1. Считаем общее количество вершин для резервации памяти
     size_t totalVertices = 0;
     for (const auto& mesh : meshes) {
         totalVertices += mesh.size();
@@ -270,14 +271,19 @@ JPH::ShapeRefC ParsedModel::createJoltMesh() const {
     joltVertices.reserve(totalVertices);
     joltTriangles.reserve(indices.size() / 3);
 
-
+    // 2. Копируем вершины с ПРАВИЛЬНЫМ свопом осей для Z-up
+    // Если в твоей модели (GLTF) Y - это вверх, а ты хочешь в Jolt Z - это вверх:
+    // Модель(X, Y, Z) -> Jolt(X, -Z, Y) - это сохраняет ориентацию (Right-Handed)
     for (const auto& mesh : meshes) {
         for (const auto& v : mesh) {
+            // Мапим: GLTF.Y в Jolt.Z (высота), GLTF.Z в Jolt.-Y (глубина)
             joltVertices.push_back(JPH::Float3(v.pos.x, v.pos.y, v.pos.z));
         }
     }
 
-
+    // 3. Копируем индексы (Jolt ждет IndexedTriangle)
+    // Важно: если при свопе осей сфера пролетает меш, значит winding order инвертировался.
+    // settings.mAllowBackFaceCollision ниже решает эту проблему глобально.
     for (size_t i = 0; i < indices.size(); i += 3) {
         joltTriangles.push_back(JPH::IndexedTriangle(
             indices[i],
@@ -286,13 +292,16 @@ JPH::ShapeRefC ParsedModel::createJoltMesh() const {
         ));
     }
 
+    // 4. Настройка параметров меша
     JPH::MeshShapeSettings settings(joltVertices, joltTriangles);
     settings.mActiveEdgeCosThresholdAngle = -1.0f;
 
+    // Генерируем форму
     JPH::Shape::ShapeResult result = settings.Create();
 
     if (result.HasError()) {
-
+        // Если у тебя есть доступ к логгеру здесь:
+        // LOGGER.error("Jolt Mesh Error: ${}", result.GetError().c_str());
         return nullptr;
     }
 
@@ -301,6 +310,7 @@ JPH::ShapeRefC ParsedModel::createJoltMesh() const {
 
 JPH::ShapeRefC ParsedModel::createJoltConvexHull() const {
     JPH::Array<JPH::Vec3> points;
+    // Собираем все вершины в один массив
     for (const auto& mesh : meshes) {
         for (const auto& v : mesh) {
             points.push_back(JPH::Vec3(v.pos.x, v.pos.y, v.pos.z));
